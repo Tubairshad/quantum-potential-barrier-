@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Potential Barrier Quantum Lab</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #050508; color: #e0e0e0; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 20px; }
+        #canvasContainer { position: relative; width: 1000px; height: 400px; margin-bottom: 20px; }
+        canvas { background-color: #0b0c15; border: 2px solid #333; border-radius: 10px; box-shadow: 0 0 40px rgba(0, 255, 255, 0.15); cursor: default; }
+        
+        .dashboard { display: flex; gap: 20px; width: 1000px; justify-content: space-between; }
+        .controls { flex: 1.2; background: #11121a; padding: 20px; border-radius: 10px; border: 1px solid #222; display: flex; flex-direction: column; gap: 15px; }
+        .insight { flex: 1.8; background: #0b0c15; padding: 20px; border-radius: 10px; border-left: 4px solid #00ffff; border: 1px solid #222; overflow-y: auto; height: 300px; box-sizing: border-box; }
+        
+        input[type=range] { width: 100%; accent-color: #00ffff; cursor: pointer; }
+        label { font-weight: bold; font-size: 14px; color: #aaa; display: flex; justify-content: space-between; }
+        .val { color: #fff; }
+        button { padding: 12px; background: linear-gradient(90deg, #00ffff, #0088ff); color: #000; border: none; border-radius: 6px; font-weight: bold; font-size: 16px; cursor: pointer; text-transform: uppercase; transition: 0.3s; margin-top: 10px; }
+        button:hover { transform: scale(1.02); box-shadow: 0 0 15px #00ffff; }
+        
+        .c-inc { color: #00FFFF; font-weight: bold; } .c-ref { color: #FF00FF; font-weight: bold;} .c-ins { color: #FFA500; font-weight: bold;} .c-tra { color: #32CD32; font-weight: bold;}
+        .math-box { background: #1a1b26; padding: 10px; border-radius: 6px; font-family: monospace; color: #ffb86c; font-size: 14px; border: 1px solid #333; margin: 10px 0; }
+        h3 { margin-top: 0; color: #fff; font-weight: 400; letter-spacing: 1px; }
+
+        /* Fun Facts Modal */
+        #funFactsModal { display: none; position: absolute; top: 0; left: 0; width: 1000px; height: 400px; background: rgba(10, 10, 20, 0.95); border-radius: 10px; color: #f0f0f0; padding: 30px; box-sizing: border-box; z-index: 10; overflow-y: auto; border: 1px solid #00ffff; }
+        #funFactsModal h2 { color: #00ffff; margin-top: 0; border-bottom: 1px solid #333; padding-bottom: 10px; }
+        .fact-card { background: #1a1b26; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 3px solid #ff00ff; }
+        .fact-card h4 { margin: 0 0 5px 0; color: #ffd700; }
+        .close-btn { position: absolute; top: 20px; right: 25px; font-size: 28px; color: #888; cursor: pointer; font-weight: bold; }
+        .close-btn:hover { color: #fff; }
+    </style>
+</head>
+<body>
+
+    <h2 style="color: #00ffff; font-weight: 300; letter-spacing: 3px; margin-bottom: 10px;">POTENTIAL BARRIER DYNAMICS</h2>
+    
+    <div id="canvasContainer">
+        <canvas id="simCanvas" width="1000" height="400"></canvas>
+        
+        <div id="funFactsModal">
+            <span class="close-btn" onclick="toggleFunFacts()">×</span>
+            <h2>💡 Quantum Tunneling in the Real World</h2>
+            
+            <div class="fact-card">
+                <h4>1. The Sun Wouldn't Shine Without It</h4>
+                <p>The core of the Sun is extremely hot, but classically, the protons there still don't have enough kinetic energy to overcome their electromagnetic repulsion (the barrier). They rely on quantum tunneling to fuse together and release energy. Without tunneling, stars would be dark!</p>
+            </div>
+            <div class="fact-card">
+                <h4>2. USB Flash Drives & SSDs</h4>
+                <p>Every time you save a photo or document to a flash drive, you are forcing electrons to tunnel through an insulating oxide layer (a potential barrier) to trap them in a "floating gate." The presence or absence of these trapped electrons is what makes the 1s and 0s of your digital data.</p>
+            </div>
+            <div class="fact-card">
+                <h4>3. Scanning Tunneling Microscopes (STM)</h4>
+                <p>Scientists use a needle so sharp that its tip is a single atom. They hover it over a surface, and electrons "tunnel" across the empty vacuum gap. By measuring the transmission probability (T), they can map individual atoms and even move them around one by one.</p>
+            </div>
+            <div class="fact-card">
+                <h4>4. Alpha Decay (Radiation)</h4>
+                <p>In heavy, unstable elements like Uranium, alpha particles are trapped inside the nucleus by the strong nuclear force. Classically, they can never escape. Quantum mechanically, they slowly "leak" through the potential barrier over time. This is why radioactive decay happens!</p>
+            </div>
+            <div class="fact-card">
+                <h4>5. Spontaneous DNA Mutation</h4>
+                <p>Protons (hydrogen bonds) hold the two strands of your DNA together. Sometimes, a proton can quantum tunnel across the barrier from one side of the DNA rung to the other. If the DNA unzips to replicate while the proton is on the "wrong" side, it can cause a spontaneous genetic mutation!</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard">
+        <div class="controls">
+            <div>
+                <label>Energy (E) <span class="val" id="eVal">50 eV</span></label>
+                <input type="range" id="energy" min="10" max="150" value="50">
+            </div>
+            <div>
+                <label>Barrier Height (V₀) <span class="val" id="vVal">80 eV</span></label>
+                <input type="range" id="v0" min="20" max="150" value="80">
+            </div>
+            <div>
+                <label>Barrier Width (L) <span class="val" id="wVal">40 pm</span></label>
+                <input type="range" id="width" min="10" max="100" value="40">
+            </div>
+            
+            <button onclick="fire()">FIRE WAVE PACKET</button>
+        </div>
+        
+        <div class="insight" id="insightBox">
+            </div>
+    </div>
+
+<script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Physics Variables 
+    let E = 50, V0 = 80, L = 40;
+    let T = 0, R = 1, kappa = 0;
+    
+    // Animation Variables
+    let time = 0;
+    let packetCenter = 50;
+    let isRunning = false;
+    let waveState = 'waiting'; 
+    let physicsLog = "Ready.";
+    
+    // Cursor Interaction Variables
+    let dragging = null; 
+    let hoverState = null;
+
+    function calcPhysics() {
+        if (E < V0) {
+            kappa = Math.sqrt(V0 - E) * 0.1;
+            let sinh = Math.sinh(kappa * L * 0.1);
+            T = 1 / (1 + (Math.pow(V0, 2) * Math.pow(sinh, 2)) / (4 * E * (V0 - E)));
+        } else if (E > V0) {
+            let k_prime = Math.sqrt(E - V0) * 0.1;
+            let sin = Math.sin(k_prime * L * 0.1);
+            T = 1 / (1 + (Math.pow(V0, 2) * Math.pow(sin, 2)) / (4 * E * (E - V0)));
+        } else {
+            T = 0; 
+        }
+        R = 1 - T;
+        updateDynamicInsight();
+    }
+
+    function updateDynamicInsight() {
+        let box = document.getElementById('insightBox');
+        let tPercent = (T * 100).toFixed(1);
+        let rPercent = (R * 100).toFixed(1);
+
+        if (E < V0) {
+            box.style.borderLeftColor = "#ffb86c";
+            if (R > 0.999) {
+                box.innerHTML = `
+                    <h3>Classical Reflection Limit (R ≈ 100%)</h3>
+                    <p>The barrier is too thick or the energy is too low. The <span class="c-inc">Cyan</span> wave hits the wall and completely bounces back as the <span class="c-ref">Pink</span> wave.</p>
+                    <p>This is classical physics: a ball hitting a solid brick wall.</p>
+                `;
+            } else {
+                box.innerHTML = `
+                    <h3>Quantum Tunneling (E < V₀)</h3>
+                    <p>The <span class="c-inc">Cyan</span> wave hits the barrier. Inside the barrier, the wave equation loses its imaginary component and stops oscillating.</p>
+                    <div class="math-box">
+                        <span style="color:#00ffff">Region I (Inc):</span> ψ = A·e<sup>ikx</sup> + B·e<sup>-ikx</sup><br>
+                        <span style="color:#ffa500">Region II (Decay):</span> ψ = C·e<sup>-κx</sup> + D·e<sup>κx</sup><br>
+                        <span style="color:#32cd32">Region III (Trans):</span> ψ = F·e<sup>ikx</sup>
+                    </div>
+                    <p>Look at the <span class="c-ins">Orange</span> region: it is a pure exponential curve. Because the barrier is thin enough, <strong>${tPercent}%</strong> of the probability amplitude bleeds through the wall and emerges as the <span class="c-tra">Green</span> wave!</p>
+                `;
+            }
+        } else if (E > V0) {
+            box.style.borderLeftColor = "#32CD32";
+            if (T > 0.999) {
+                box.innerHTML = `
+                    <h3>🎯 Quantum Resonance! (T ≈ 100%)</h3>
+                    <p>Boom! You hit the sweet spot! Even though there is a potential barrier in the way, the particle glides through like it's not even there. 100% Transmission!</p>
+                    <p><strong>Why?</strong> The wave reflects off the <em>front</em> edge and the <em>back</em> edge of the barrier. Because you tuned the width perfectly, those two bounced waves overlap completely out of phase and destroy each other (Destructive Interference).</p>
+                    <div class="math-box">
+                        <span style="color:#00ffff">The Magic Condition:</span><br>
+                        sin(k'L) = 0  ➔  L = n(λ' / 2)<br>
+                        <span style="font-size: 12px; color: #aaa;">(Barrier width 'L' is an exact multiple of half the inner wavelength)</span>
+                    </div>
+                    <p>Since the Reflection (R) is mathematically forced to be 0%, the Transmission (T) <em>must</em> be 100%. This exact math is how engineers design anti-reflective coatings for eyeglasses and camera lenses!</p>
+                `;
+            } else {
+                box.innerHTML = `
+                    <h3>Above-Barrier Scattering (E > V₀)</h3>
+                    <p>The particle flies over the barrier! But notice the <span class="c-ins">Orange</span> wave inside: because it lost kinetic energy crossing the potential, its momentum dropped. Lower momentum means a visibly longer wavelength.</p>
+                    <div class="math-box">
+                        <span style="color:#00ffff">Region I (Inc):</span> ψ = A·e<sup>ikx</sup> + B·e<sup>-ikx</sup><br>
+                        <span style="color:#ffa500">Region II (Stretch):</span> ψ = C·e<sup>ik'x</sup> + D·e<sup>-ik'x</sup><br>
+                        <span style="color:#32cd32">Region III (Trans):</span> ψ = F·e<sup>ikx</sup>
+                    </div>
+                    <p>Due to the sudden boundary change, <strong>${rPercent}%</strong> of the wave still bounces backward as the <span class="c-ref">Pink</span> wave, even though it had enough energy to cross!</p>
+                `;
+            }
+        } else {
+            box.innerHTML = `<h3>Threshold State</h3><p>Adjust the energy to see wave dynamics.</p>`;
+        }
+    }
+
+    function toggleFunFacts() {
+        let modal = document.getElementById('funFactsModal');
+        if (modal.style.display === 'block') {
+            modal.style.display = 'none';
+            if (!isRunning && packetCenter > 50) isRunning = true; 
+        } else {
+            modal.style.display = 'block';
+            isRunning = false; 
+        }
+    }
+
+    function syncUI() {
+        document.getElementById('energy').value = E;
+        document.getElementById('eVal').innerText = E.toFixed(0) + " eV";
+        document.getElementById('v0').value = V0;
+        document.getElementById('vVal').innerText = V0.toFixed(0) + " eV";
+        document.getElementById('width').value = L;
+        document.getElementById('wVal').innerText = L.toFixed(0) + " pm";
+        calcPhysics();
+    }
+
+    // Sliders
+    ['energy', 'v0', 'width'].forEach(id => {
+        document.getElementById(id).addEventListener('input', (e) => {
+            let val = parseFloat(e.target.value);
+            if(id === 'energy') E = val;
+            if(id === 'v0') V0 = val;
+            if(id === 'width') L = val;
+            syncUI();
+        });
+    });
+
+    // --- CURSOR INTERACTION LOGIC ---
+    canvas.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+        
+        let bStart = 500 - L/2;
+        let bEnd = 500 + L/2;
+        let eY = 250 - (E * 1.2);
+        let vY = 250 - (V0 * 1.2);
+        let inHelp = (mouseX > 950 && mouseY > 350);
+        
+        if (dragging === 'energy') { E = Math.max(10, Math.min(150, (250 - mouseY) / 1.2)); syncUI(); return; }
+        if (dragging === 'height') { V0 = Math.max(20, Math.min(150, (250 - mouseY) / 1.2)); syncUI(); return; }
+        if (dragging === 'width_right') { L = Math.max(10, Math.min(300, (mouseX - 500) * 2)); syncUI(); return; }
+        if (dragging === 'width_left') { L = Math.max(10, Math.min(300, (500 - mouseX) * 2)); syncUI(); return; }
+
+        hoverState = null;
+        canvas.style.cursor = 'default';
+        if (inHelp) { canvas.style.cursor = 'help'; }
+        else if (Math.abs(mouseY - eY) < 10) { hoverState = 'energy'; canvas.style.cursor = 'ns-resize'; }
+        else if (Math.abs(mouseY - vY) < 10 && mouseX > bStart && mouseX < bEnd) { hoverState = 'height'; canvas.style.cursor = 'ns-resize'; }
+        else if (Math.abs(mouseX - bEnd) < 10 && mouseY > vY && mouseY < 250) { hoverState = 'width_right'; canvas.style.cursor = 'ew-resize'; }
+        else if (Math.abs(mouseX - bStart) < 10 && mouseY > vY && mouseY < 250) { hoverState = 'width_left'; canvas.style.cursor = 'ew-resize'; }
+    });
+
+    canvas.addEventListener('mousedown', (e) => { 
+        const rect = canvas.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+        if (mouseX > 950 && mouseY > 350) { toggleFunFacts(); return; }
+        if (hoverState) dragging = hoverState; 
+    });
+    canvas.addEventListener('mouseup', () => { dragging = null; });
+    canvas.addEventListener('mouseleave', () => { dragging = null; });
+
+    function fire() {
+        time = 0;
+        packetCenter = 50;
+        isRunning = true;
+        waveState = 'incident';
+        physicsLog = "Pulse Fired...";
+    }
+
+    // --- CANVAS HUD DRAWING ---
+    function drawHUD(ctx, T, R, V0, E, L, bStart, bEnd) {
+        // Probabilities
+        ctx.font = "bold 24px 'Segoe UI'";
+        ctx.fillStyle = "#32CD32"; ctx.fillText(`T = ${(T * 100).toFixed(1)}%`, 20, 35);
+        ctx.fillStyle = "#FF00FF"; ctx.fillText(`R = ${(R * 100).toFixed(1)}%`, 180, 35);
+
+        // Fixed Legend with Dark Background
+        ctx.fillStyle = "rgba(10, 10, 20, 0.8)";
+        ctx.fillRect(840, 10, 140, 100);
+        ctx.strokeStyle = "#333"; ctx.strokeRect(840, 10, 140, 100);
+        
+        ctx.font = "bold 13px 'Segoe UI'";
+        ctx.fillStyle = "#00FFFF"; ctx.fillRect(855, 25, 15, 10); ctx.fillText("Incident", 880, 35);
+        ctx.fillStyle = "#FFA500"; ctx.fillRect(855, 45, 15, 10); ctx.fillText("Inside", 880, 55);
+        ctx.fillStyle = "#FF00FF"; ctx.fillRect(855, 65, 15, 10); ctx.fillText("Reflected", 880, 75);
+        ctx.fillStyle = "#32CD32"; ctx.fillRect(855, 85, 15, 10); ctx.fillText("Transmitted", 880, 95);
+
+        // Regime Indicator
+        ctx.font = "bold 16px 'Segoe UI'";
+        ctx.textAlign = "center";
+        let regimeText = ""; let color = "#aaa";
+        if (E < V0) { regimeText = R > 0.999 ? "100% Classical Reflection" : "Quantum Tunneling"; if(R > 0.999) color = "#ffd700"; } 
+        else if (E > V0) { regimeText = T > 0.999 ? "100% Quantum Resonance" : "Above-Barrier Scattering"; if(T > 0.999) color = "#ffd700"; } 
+        else { regimeText = "Threshold State"; }
+        ctx.fillStyle = color; ctx.fillText(regimeText, 500, 385);
+        ctx.textAlign = "start"; 
+
+        // Physics Log
+        ctx.fillStyle = "#888"; ctx.font = "italic 13px 'Segoe UI'";
+        ctx.fillText(`Log: ${physicsLog}`, 20, 385);
+
+        // Help Toggle (?)
+        ctx.font = "bold 24px serif";
+        ctx.fillStyle = hoverState === null && canvas.style.cursor === 'help' ? "#fff" : "#ffd700";
+        ctx.fillText("?", 966, 383);
+        ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(972, 375, 16, 0, Math.PI*2); ctx.stroke();
+    }
+
+    function drawWavePacket(ctx, xCenter, amplitude, color, isRegion, startX, endX, dir) {
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = color;
+        
+        let freq = 0.15; 
+        let drawn = false;
+        
+        for (let x = startX; x <= endX; x++) {
+            let env = amplitude * Math.exp(-Math.pow(x - xCenter, 2) / (2 * 45 * 45));
+            let osc = 1;
+            
+            if (isRegion === 'decay') {
+                let depth = (x - startX) / (endX - startX);
+                env = amplitude * Math.exp(-kappa * depth * 25); 
+                osc = 1; 
+            } else if (isRegion === 'stretch') {
+                let stretchesFreq = freq * Math.sqrt((E - V0) / E);
+                osc = Math.cos(stretchesFreq * x - dir * time * 0.2);
+            } else {
+                osc = Math.cos(freq * x - dir * time * 0.2);
+            }
+            
+            let y = 250 - (env * osc * 80);
+            if (!drawn) { ctx.moveTo(x, y); drawn = true; } 
+            else { ctx.lineTo(x, y); }
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 0; 
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        let bStart = 500 - L/2;
+        let bEnd = 500 + L/2;
+        let eY = 250 - (E * 1.2);
+        let vY = 250 - (V0 * 1.2);
+
+        // Draw Interactive Elements
+        ctx.fillStyle = "rgba(233, 69, 96, 0.15)"; ctx.fillRect(bStart, vY, L, 250 - vY);
+        ctx.strokeStyle = (hoverState === 'height' || hoverState === 'width_left' || hoverState === 'width_right') ? "#fff" : "#e94560";
+        ctx.lineWidth = (hoverState === 'height' || hoverState === 'width_left' || hoverState === 'width_right') ? 4 : 2;
+        ctx.beginPath(); ctx.moveTo(bStart, 250); ctx.lineTo(bStart, vY); ctx.lineTo(bEnd, vY); ctx.lineTo(bEnd, 250); ctx.stroke();
+        
+        ctx.strokeStyle = hoverState === 'energy' ? "#fff" : "rgba(0, 255, 255, 0.6)"; ctx.setLineDash([5, 5]); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, eY); ctx.lineTo(1000, eY); ctx.stroke(); ctx.setLineDash([]);
+        
+        ctx.strokeStyle = "#444"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, 250); ctx.lineTo(1000, 250); ctx.stroke();
+
+        // Wave Physics Engine
+        if (isRunning) {
+            let speed = 2.5;
+            packetCenter += speed;
+
+            if (packetCenter < bStart - 50) { waveState = 'incident'; physicsLog = "Approaching barrier..."; }
+            else if (packetCenter >= bStart - 50 && packetCenter <= bEnd + 100) { waveState = 'interacting'; physicsLog = E < V0 ? "Tunneling in progress..." : "Scattering in progress..."; }
+            else { waveState = 'separated'; physicsLog = "Wave completely separated."; }
+
+            if (waveState === 'incident' || packetCenter < bStart + 150) {
+                drawWavePacket(ctx, packetCenter, 1.0, '#00FFFF', 'normal', 0, bStart, 1);
+            }
+
+            if (waveState === 'interacting' || waveState === 'separated') {
+                let refCenter = bStart - (packetCenter - bStart);
+                if (R > 0.001) dra
